@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voice recorder</title>
+<style>body{margin:0 auto;max-width:560px;padding:16px;background:#0d0a11;color:#eee;font-family:system-ui,sans-serif}
+.row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #fff2}.row span{flex:1}
+button,a{font:600 14px system-ui;padding:9px 12px;border:1px solid #666;background:#26232d;color:#fff;border-radius:6px;text-decoration:none}
+button.on{background:#f02b42}a:not([href]){opacity:.35}</style></head>
+<body><h2>Game er voice record korun</h2>
+<p>Record চাপুন, বলুন বা চিৎকার করুন, তারপর Stop। Save চাপলে সঠিক নামে file download হবে। <b>my-voice-1</b> আর <b>my-voice-2</b> যাবে <b>assets/custom/</b> folder-এ, বাকি সব <b>assets/voice/</b> folder-এ। রেখে আবার publish করুন। Male লাইনগুলো ছেলের, female লাইনগুলো মেয়ের কণ্ঠে।</p>
+<div id="list"></div>
+<script>
+const lines=[];const say={punch:'"হাহ!"',kick:'"ইয়াহ!"',special:'"হাআআআ!" (লম্বা)',jump:'"হুপ!"',hurt:'"আহ!"',ko:'"আআআহ..." (পড়ে যাওয়া)',win:'"ইয়েস!"'};
+for(const g of ['male','female'])for(const k in say)lines.push([g+'-'+k,say[k]]);
+lines.push(['announcer-fight','"ফাইট!"'],['announcer-ko','"কে ও!"']);
+lines.unshift(['my-voice-1','আপনার নিজের প্রথম recording (assets/custom/ folder-এ রাখুন)'],['my-voice-2','আপনার নিজের দ্বিতীয় recording (assets/custom/ folder-এ রাখুন)']);
+let rec=null;
+function wav(data,rate){const v=new DataView(new ArrayBuffer(44+data.length*2)),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');v.setUint32(4,36+data.length*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,data.length*2,true);
+ data.forEach((s,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,s))*32767,true));return new Blob([v],{type:'audio/wav'})}
+/* cut silence from both ends and raise the volume */
+async function clean(blob){const ac=new AudioContext(),buf=await ac.decodeAudioData(await blob.arrayBuffer()),d=buf.getChannelData(0);ac.close();
+ let peak=0;for(const s of d)peak=Math.max(peak,Math.abs(s));if(peak<.01)throw 0;
+ const th=peak*.06;let a=0,b=d.length-1;while(Math.abs(d[a])<th)a++;while(Math.abs(d[b])<th)b--;
+ a=Math.max(0,a-buf.sampleRate*.02|0);b=Math.min(d.length,b+buf.sampleRate*.08|0);return wav(d.slice(a,b).map(s=>s*.92/peak),buf.sampleRate)}
+for(const [name,text] of lines){const row=document.createElement('div');row.className='row';
+ row.innerHTML=`<span><b>${name}</b><br>${text}</span><button>Record</button><button disabled>▶</button><a>Save</a>`;document.getElementById('list').append(row);
+ const [r,p]=row.querySelectorAll('button'),a=row.querySelector('a');
+ r.onclick=async()=>{if(rec){if(rec.btn===r)rec.stop();return}
+  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),m=new MediaRecorder(stream),parts=[];
+   m.ondataavailable=e=>parts.push(e.data);
+   m.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());rec=null;r.textContent='Record';r.classList.remove('on');
+    try{const url=URL.createObjectURL(await clean(new Blob(parts,{type:m.mimeType})));a.href=url;a.download=name+'.wav';p.disabled=false;p.onclick=()=>new Audio(url).play()}catch(e){alert('কিছু শোনা যায়নি, আবার চেষ্টা করুন')}};
+   m.start();m.btn=r;rec=m;r.textContent='Stop';r.classList.add('on')}
+  catch(e){alert('Microphone permission দিন। Publish করা (https) site থেকে খুলে চেষ্টা করুন।')}}}
+</script></body></html>

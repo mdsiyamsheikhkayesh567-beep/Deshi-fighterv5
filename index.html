@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#09070d">
+<meta name="description" content="Deshi Fighter: a free 1v1 arcade fighting game you can play in your browser.">
+<meta property="og:title" content="DESHI FIGHTER - 1v1 Arcade">
+<meta property="og:description" content="Choose your fighter and enter the arena.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Deshi Fighter</title>
+<link rel="icon" href="avatar.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,900&family=Rajdhani:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="lobby" data-screen="menu">
+  <header class="nav">
+    <div class="brandmark"><img class="avatar" src="avatar.svg" alt="Deshi Fighter avatar" width="48" height="48"><div>DESHI <b>FIGHTER</b><small>AN INDIE ARCADE GAME</small></div></div>
+    <div class="nav-actions">
+      <button id="helpBtn" type="button">HOW TO PLAY</button>
+      <button id="optionsBtn" type="button">⚙ SETTINGS</button>
+      <button id="musicBtn" type="button"></button>
+      <button id="voiceBtn" type="button"></button>
+    </div>
+  </header>
+  <div class="menu">
+    <section class="showcase">
+      <canvas id="backdrop" width="1100" height="540" aria-hidden="true"></canvas>
+      <div class="title"><h1>DESHI<br><em>FIGHTER</em></h1><p id="arenaName"></p></div>
+      <canvas id="preview" width="560" height="520" aria-label="Selected fighter preview"></canvas>
+      <nav id="mainMenu" aria-label="Main menu">
+        <button id="playCpu" type="button" class="primary"><b>FIGHT CPU</b><small>Practice and win against the computer</small></button>
+        <button id="menuRoom" type="button"><b>1 VS 1 ROOM</b><small>Play online with a friend</small></button>
+        <button id="menuHelp" type="button"><b>HOW TO PLAY</b><small>Controls and moves</small></button>
+        <button id="menuOptions" type="button"><b>SETTINGS</b><small>Sound, voice and graphics</small></button>
+        <p>WINS <strong id="menuWins">0</strong> · LOSSES <strong id="menuLosses">0</strong></p>
+      </nav>
+      <div class="card">
+        <small id="heroStyle"></small><h2 id="heroName"></h2><p id="heroBio"></p>
+        <dl>
+          <dt>POWER</dt><dd><i id="st-power"></i></dd><span id="sv-power"></span>
+          <dt>SPEED</dt><dd><i id="st-speed"></i></dd><span id="sv-speed"></span>
+          <dt>DEFENSE</dt><dd><i id="st-def"></i></dd><span id="sv-def"></span>
+        </dl>
+        <div class="move">SPECIAL <b id="heroSpecial"></b></div>
+      </div>
+    </section>
+    <section class="setup">
+      <button id="toMenu" type="button">← MAIN MENU</button>
+      <div class="label"><b>SELECT FIGHTER</b><span>WINS <strong id="wins">0</strong> · LOSSES <strong id="losses">0</strong></span></div>
+      <div id="roster" class="roster"></div>
+      <div class="label"><b>ARENA</b></div>
+      <div class="stages"></div>
+      <div class="label"><b>DIFFICULTY</b></div>
+      <div class="levels">
+        <button class="level" type="button" data-level="easy">EASY</button>
+        <button class="level active" type="button" data-level="normal">NORMAL</button>
+        <button class="level" type="button" data-level="hard">HARD</button>
+      </div>
+      <div class="playbar"><button id="launch" type="button">▶ FIGHT CPU</button>
+      <button id="roomBtn" type="button">🌐 1 VS 1 ROOM (PLAY WITH A FRIEND)</button></div>
+    </section>
+  </div>
+  <footer class="credit"><span>© 2026 DESHI FIGHTER · V5</span><span>Made by an indie developer</span></footer>
+</main>
+
+<section id="game" class="hidden">
+  <div class="gamebar">
+    <button id="back" type="button">← LOBBY</button>
+    <div class="gamebrand">DESHI <b>FIGHTER</b><small id="stageName"></small></div>
+    <div class="barbtns"><small id="netPing"></small><button id="fsBtn" type="button" aria-label="Fullscreen">⛶</button><button id="pauseBtn" type="button" aria-label="Pause">❚❚</button></div>
+  </div>
+  <div class="score">
+    <div class="player">
+      <canvas id="pface" class="portrait" width="112" height="112"></canvas>
+      <div class="bars"><div class="who"><b id="pname"></b><small id="ptag">YOU</small></div>
+        <div class="health"><u id="plag"></u><i id="php"></i></div><div class="meter"><i id="psp"></i></div></div>
+    </div>
+    <div class="round"><span>TIME</span><strong id="timer">99</strong></div>
+    <div class="player enemy">
+      <canvas id="eface" class="portrait" width="112" height="112"></canvas>
+      <div class="bars"><div class="who"><b id="ename"></b><small id="etag">CPU</small></div>
+        <div class="health"><u id="elag"></u><i id="ehp"></i></div><div class="meter"><i id="esp"></i></div></div>
+    </div>
+  </div>
+  <div class="arena-frame">
+    <canvas id="fight" width="1100" height="540"></canvas>
+    <div id="combo0" class="combo left"></div>
+    <div id="combo1" class="combo right"></div>
+    <div id="message" class="message hidden"></div>
+    <div id="notice" class="notice hidden" role="status"></div>
+    <div id="pause" class="end hidden"><h2>PAUSED</h2><nav><button id="resume" type="button" class="primary">RESUME</button><button id="restart" type="button">RESTART</button><button id="pauseOptions" type="button">SETTINGS</button><button id="quit" type="button">QUIT TO MENU</button></nav></div>
+    <div id="end" class="end hidden"><canvas id="endFace" width="150" height="150"></canvas><h2 id="endTitle"></h2><strong id="endName"></strong><small id="endSub"></small><nav><button id="again" type="button" class="primary">FIGHT AGAIN</button><button id="change" type="button" class="hidden">CHANGE FIGHTER</button><button id="toLobby" type="button">BACK TO LOBBY</button></nav></div>
+  </div>
+  <div class="controls"><span><b>A/D</b>MOVE (×2 = RUN / DODGE)</span><span><b>W</b>JUMP (×2 = FLIP)</span><span><b>S</b>BLOCK</span><span><b>J</b>PUNCH</span><span><b>K</b>KICK</span><span><b>L</b>SPECIAL</span><span><b>FORWARD+J/K</b>HEAVY / HIGH</span><span><b>S+J/K</b>UPPERCUT / LOW</span></div>
+  <div class="mobile-controls">
+    <div id="stick" aria-label="Joystick"><div id="knob"></div></div>
+    <div class="actions">
+      <button type="button" class="s" data-key="special">★<br>SPECIAL</button>
+      <button type="button" class="j" data-key="up">JUMP</button>
+      <button type="button" class="g" data-key="block">BLOCK</button>
+      <button type="button" class="p" data-key="punch">PUNCH</button>
+      <button type="button" class="k" data-key="kick">KICK</button>
+    </div>
+  </div>
+  <p class="arcade-note">ফোন আড়াআড়ি (landscape) করে খেললে সবচেয়ে ভালো লাগবে</p>
+</section>
+
+<dialog id="roomBox">
+  <h3>1 VS 1 ROOM</h3>
+  <div id="rbStart">
+    <p>Create a room and send your friend the code, or type the code they sent you.</p>
+    <button id="createRoom" type="button">CREATE ROOM</button>
+    <div class="join"><input id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code"><button id="joinRoom" type="button">JOIN</button></div>
+    <button id="roomClose" type="button" class="ghost">CANCEL</button>
+  </div>
+  <div id="rbWait" class="hidden">
+    <div class="codeline"><small>ROOM CODE</small><strong id="roomCode"></strong><button id="copyLink" type="button">SHARE INVITE LINK</button><span id="ping"></span></div>
+    <div class="versus">
+      <div id="slot0" class="vslot"><small></small><canvas width="220" height="250"></canvas><b></b><em></em></div>
+      <i>VS</i>
+      <div id="slot1" class="vslot"><small></small><canvas width="220" height="250"></canvas><b></b><em></em></div>
+    </div>
+    <div id="roomPick"></div>
+    <canvas id="roomArena" width="440" height="150" aria-hidden="true"></canvas>
+    <label class="arena-pick">ARENA (host chooses) <select id="roomStage"></select></label>
+    <button id="readyBtn" type="button">READY</button>
+    <button id="roomLeave" type="button" class="ghost">LEAVE ROOM</button>
+  </div>
+  <p id="roomStatus" role="status"></p>
+</dialog>
+
+<dialog id="options">
+  <h3>SETTINGS</h3>
+  <label>Master volume<input type="range" min="0" max="100" data-volume="master"></label>
+  <label>Music<input type="range" min="0" max="100" data-volume="music"></label>
+  <label>Hit sounds<input type="range" min="0" max="100" data-volume="sfx"></label>
+  <label>Fighter voices and announcer<input type="range" min="0" max="100" data-volume="voice"></label>
+  <label>Graphics<select id="quality"><option value="auto">Auto</option><option value="high">High</option><option value="low">Low (older phones)</option></select></label>
+  <label class="check">Screen shake<input type="checkbox" id="shake"></label>
+  <div id="slots"></div>
+  <p class="hint">To give your friends the same recordings, add the files to the game and set them in config.js.</p>
+  <button type="button" data-close>DONE</button>
+</dialog>
+
+<dialog id="help">
+  <h3>HOW TO PLAY</h3>
+  <table>
+    <tr><th></th><th>Keyboard</th><th>Phone</th></tr>
+    <tr><td>Move</td><td>A / D</td><td>Joystick</td></tr>
+    <tr><td>Run</td><td>Tap forward twice, hold</td><td>Flick forward twice</td></tr>
+    <tr><td>Dodge back</td><td>Tap back twice</td><td>Flick back twice</td></tr>
+    <tr><td>Jump / flip</td><td>W, twice</td><td>JUMP, twice</td></tr>
+    <tr><td>Block</td><td>S</td><td>BLOCK</td></tr>
+    <tr><td>Punch combo</td><td>J</td><td>PUNCH</td></tr>
+    <tr><td>Kick combo</td><td>K</td><td>KICK</td></tr>
+    <tr><td>Heavy punch</td><td>Forward + J</td><td>Forward + PUNCH</td></tr>
+    <tr><td>High kick</td><td>Forward + K</td><td>Forward + KICK</td></tr>
+    <tr><td>Uppercut</td><td>S + J</td><td>BLOCK + PUNCH</td></tr>
+    <tr><td>Low kick</td><td>S + K</td><td>BLOCK + KICK</td></tr>
+    <tr><td>Special</td><td>L</td><td>★</td></tr>
+    <tr><td>Pause</td><td>P</td><td>❚❚</td></tr>
+  </table>
+  <p>Jump in and press Kick for a dive kick. Hit an opponent while they are still winding up for a COUNTER. A low kick can be jumped over.</p>
+  <button type="button" data-close>GOT IT</button>
+</dialog>
+
+<script src="config.js"></script>
+<script src="moves.js"></script>
+<script src="rig.js"></script>
+<script src="stages.js"></script>
+<script src="audio.js"></script>
+<script src="fx.js"></script>
+<script src="game.js"></script>
+<script src="render.js"></script>
+<script src="input.js"></script>
+<script src="lobby.js"></script>
+<script src="net.js"></script>
+</body>
+</html>
